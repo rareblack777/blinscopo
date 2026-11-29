@@ -26,7 +26,7 @@ const navItems = [
   { path: '/modulos', label: 'Módulos', icon: Package },
   { path: '/novo-contrato', label: 'Novo Contrato', icon: FileText },
   { path: '/contratos', label: 'Histórico', icon: History },
-  { path: '/usuarios', label: 'Usuários', icon: UserCircle },
+  { path: '/usuarios', label: 'Admin', icon: UserCircle },
 ];
 
 export function Layout({ children }: LayoutProps) {

@@ -1,0 +1,1 @@
+- Admin actions (overview, suspend, delete, ownership transfer) go through the single admin-panel edge function, which checks has_role admin server-side; transfer requires the admin's password re-verified on the server.
