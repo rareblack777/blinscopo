@@ -24,6 +24,9 @@ interface Configuracoes {
 export default function Configuracoes() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [upgrade, setUpgrade] = useState<string | null>(null);
+  const { data: plan } = usePlan();
+  const pro = isPro(plan);
   const [config, setConfig] = useState<Configuracoes>({
     nome_prestador: '',
     empresa: '',
