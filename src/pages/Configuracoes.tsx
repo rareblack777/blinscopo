@@ -6,7 +6,10 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Settings, Save } from 'lucide-react';
+import { Settings, Save, Lock, ImagePlus, UserCheck } from 'lucide-react';
+import { usePlan } from '@/hooks/usePlan';
+import { UpgradeDialog, ProBadge } from '@/components/UpgradeDialog';
+import { isPro } from '@/lib/plan';
 
 interface Configuracoes {
   id?: string;
@@ -202,6 +205,22 @@ if (!config.cnpj_cpf.trim()) {
             />
           </div>
 
+          <div className="grid sm:grid-cols-2 gap-3 pt-2">
+            {[
+              { icon: ImagePlus, t: 'Logo da empresa', d: 'Sua logo no topo de cada contrato.', reason: 'Com o Plano Pro, sua logo aparece em todos os contratos, passando mais confiança ao cliente.' },
+              { icon: UserCheck, t: 'Salvamento automático', d: 'Dados da empresa e clientes recorrentes salvos.', reason: 'Com o Plano Pro, os dados da sua empresa e dos clientes recorrentes ficam salvos e preenchidos sozinhos.' },
+            ].map((f) => (
+              <button key={f.t} type="button" onClick={() => !pro && setUpgrade(f.reason)}
+                className="text-left border rounded-md p-3 hover:bg-accent/50 transition-colors">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <f.icon className="h-4 w-4" />{f.t}
+                  {!pro && <><ProBadge /><Lock className="h-3 w-3 ml-auto text-muted-foreground" /></>}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">{pro ? 'Disponível no seu plano.' : f.d}</p>
+              </button>
+            ))}
+          </div>
+
           <div className="pt-4">
             <Button onClick={handleSave} disabled={saving}>
               <Save className="h-4 w-4 mr-2" />
@@ -210,6 +229,7 @@ if (!config.cnpj_cpf.trim()) {
           </div>
         </div>
       </Card>
+      <UpgradeDialog open={!!upgrade} onOpenChange={(v) => !v && setUpgrade(null)} reason={upgrade ?? undefined} />
     </Layout>
   );
 }

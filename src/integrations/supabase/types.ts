@@ -156,19 +156,31 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avulso_credits: number
+          contracts_generated_count: number
+          contracts_period_start: string
           created_at: string
           email: string | null
           id: string
+          plan_type: string
         }
         Insert: {
+          avulso_credits?: number
+          contracts_generated_count?: number
+          contracts_period_start?: string
           created_at?: string
           email?: string | null
           id: string
+          plan_type?: string
         }
         Update: {
+          avulso_credits?: number
+          contracts_generated_count?: number
+          contracts_period_start?: string
           created_at?: string
           email?: string | null
           id?: string
+          plan_type?: string
         }
         Relationships: []
       }

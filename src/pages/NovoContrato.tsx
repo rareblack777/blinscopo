@@ -16,6 +16,10 @@ import {
 import { toast } from 'sonner';
 import { FileText, Copy, Check, Download, Share2 } from 'lucide-react';
 import jsPDF from 'jspdf';
+import { useQueryClient } from '@tanstack/react-query';
+import { usePlan } from '@/hooks/usePlan';
+import { UpgradeDialog } from '@/components/UpgradeDialog';
+import { canGenerate, hasWatermark, usedThisMonth, isPro, FREE_LIMIT } from '@/lib/plan';
 import type { Cliente, ModuloEscopo, ModuloContratoItem } from '@/types/database';
 
 interface Configuracoes {
@@ -31,6 +35,10 @@ export default function NovoContrato() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const { data: plan } = usePlan();
+  const queryClient = useQueryClient();
+  const LIMIT_MSG = 'Você já usou os 2 contratos grátis deste mês. Escolha uma opção para continuar gerando.';
 
   // Form state
   const [selectedCliente, setSelectedCliente] = useState<string>('');
@@ -309,6 +317,17 @@ do Contratante.
     doc.text('CONTRATANTE', margin, y);
     doc.text('CONTRATADO', pageWidth - margin - 70, y);
 
+    if (hasWatermark(plan)) {
+      const pages = doc.getNumberOfPages();
+      for (let i = 1; i <= pages; i++) {
+        doc.setPage(i);
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(8);
+        doc.setTextColor(150, 150, 150);
+        doc.text('Gerado gratuitamente via Blinscopo', pageWidth / 2, doc.internal.pageSize.getHeight() - 8, { align: 'center' });
+      }
+    }
+
     // Salva o arquivo
     const fileName = `Contrato-${cliente.nome.replace(/\s+/g, '-').toLowerCase()}.pdf`;
     doc.save(fileName);
@@ -342,6 +361,11 @@ do Contratante.
       return;
     }
 
+    if (!canGenerate(plan)) {
+      setUpgradeOpen(true);
+      return;
+    }
+
     setSaving(true);
 
     const cliente = clientes.find((c) => c.id === selectedCliente);
@@ -364,8 +388,13 @@ do Contratante.
     }]);
 
     setSaving(false);
+    queryClient.invalidateQueries({ queryKey: ['plan'] });
 
     if (error) {
+      if (error.message?.includes('LIMITE_PLANO_ATINGIDO')) {
+        setUpgradeOpen(true);
+        return;
+      }
       toast.error('Erro ao salvar contrato');
       return;
     }
@@ -505,6 +534,15 @@ do Contratante.
             )}
           </Card>
 
+          {previewText && plan && (
+            <p className="text-xs text-muted-foreground">
+              {isPro(plan) ? 'Plano Pro: contratos ilimitados.'
+                : plan.avulso_credits > 0 ? `Passe Avulso: ${plan.avulso_credits} contrato(s) restante(s).`
+                : `Plano Grátis: ${Math.min(usedThisMonth(plan), FREE_LIMIT)} de ${FREE_LIMIT} contratos usados este mês. PDF com marca d'água.`}
+              {!isPro(plan) && <button className="underline ml-1" onClick={() => setUpgradeOpen(true)}>Ver planos</button>}
+            </p>
+          )}
+
           {previewText && (
             <div className="flex flex-col sm:flex-row gap-2">
               <Button className="flex-1" onClick={handleSave} disabled={saving}>
@@ -522,6 +560,7 @@ do Contratante.
           )}
         </div>
       </div>
+      <UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} reason={canGenerate(plan) ? undefined : LIMIT_MSG} />
     </Layout>
   );
 }
