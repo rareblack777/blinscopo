@@ -1,1 +1,3 @@
 project_id = "mzwyrtywlthfehlnjgux"
+[functions.mercadopago-webhook]
+verify_jwt = false

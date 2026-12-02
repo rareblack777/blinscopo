@@ -158,6 +158,55 @@ export type Database = {
         }
         Relationships: []
       }
+      pagamentos: {
+        Row: {
+          checkout_url: string | null
+          created_at: string
+          id: string
+          last_check_at: string | null
+          metodo: string
+          mp_payment_id: string | null
+          paid_at: string | null
+          pix_qr_base64: string | null
+          pix_qr_code: string | null
+          produto: string
+          status: string
+          user_id: string
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          checkout_url?: string | null
+          created_at?: string
+          id?: string
+          last_check_at?: string | null
+          metodo: string
+          mp_payment_id?: string | null
+          paid_at?: string | null
+          pix_qr_base64?: string | null
+          pix_qr_code?: string | null
+          produto: string
+          status?: string
+          user_id: string
+          valor: number
+        }
+        Update: {
+          checkout_url?: string | null
+          created_at?: string
+          id?: string
+          last_check_at?: string | null
+          metodo?: string
+          mp_payment_id?: string | null
+          paid_at?: string | null
+          pix_qr_base64?: string | null
+          pix_qr_code?: string | null
+          produto?: string
+          status?: string
+          user_id?: string
+          valor?: number
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avulso_credits: number
@@ -167,6 +216,7 @@ export type Database = {
           email: string | null
           id: string
           plan_type: string
+          pro_until: string | null
         }
         ComputedFields: never
         Insert: {
@@ -177,6 +227,7 @@ export type Database = {
           email?: string | null
           id: string
           plan_type?: string
+          pro_until?: string | null
         }
         Update: {
           avulso_credits?: number
@@ -186,6 +237,7 @@ export type Database = {
           email?: string | null
           id?: string
           plan_type?: string
+          pro_until?: string | null
         }
         Relationships: []
       }
@@ -213,11 +265,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      fulfil_pagamento: {
+        Args: { _id: string; _mp_id: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      refund_pagamento: {
+        Args: { _id: string; _mp_id: string }
         Returns: boolean
       }
     }
