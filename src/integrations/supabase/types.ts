@@ -24,6 +24,7 @@ export type Database = {
           telefone: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -57,6 +58,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cnpj_cpf?: string | null
           created_at?: string
@@ -88,17 +90,18 @@ export type Database = {
           cliente_id: string
           created_at: string
           id: string
-          modulos_json: Json
+          modulos_json: NonNullable<Json>
           texto_contrato: string | null
           titulo: string
           user_id: string
           valor_total: number
         }
+        ComputedFields: never
         Insert: {
           cliente_id: string
           created_at?: string
           id?: string
-          modulos_json?: Json
+          modulos_json?: NonNullable<Json>
           texto_contrato?: string | null
           titulo: string
           user_id?: string
@@ -108,7 +111,7 @@ export type Database = {
           cliente_id?: string
           created_at?: string
           id?: string
-          modulos_json?: Json
+          modulos_json?: NonNullable<Json>
           texto_contrato?: string | null
           titulo?: string
           user_id?: string
@@ -134,6 +137,7 @@ export type Database = {
           user_id: string
           valor_padrao: number
         }
+        ComputedFields: never
         Insert: {
           clausula_ia?: string | null
           created_at?: string
@@ -164,6 +168,7 @@ export type Database = {
           id: string
           plan_type: string
         }
+        ComputedFields: never
         Insert: {
           avulso_credits?: number
           contracts_generated_count?: number
@@ -190,6 +195,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
