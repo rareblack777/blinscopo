@@ -3,6 +3,7 @@ export type PlanInfo = {
   contracts_generated_count: number;
   avulso_credits: number;
   contracts_period_start: string;
+  pro_until: string | null;
 };
 
 export const FREE_LIMIT = 2;
@@ -14,18 +15,21 @@ export function usedThisMonth(p: PlanInfo, now = new Date()): number {
   return sameMonth ? p.contracts_generated_count : 0;
 }
 
-export function isPro(p: PlanInfo | null | undefined) {
-  return p?.plan_type === 'pro';
+/** Pro is active only during the paid period; data remains untouched after it ends. */
+export function isPro(p: PlanInfo | null | undefined, now = new Date()) {
+  if (p?.plan_type !== 'pro' || !p.pro_until) return false;
+  const until = new Date(p.pro_until);
+  return !Number.isNaN(until.getTime()) && until.getTime() > now.getTime();
 }
 
-/** Free-tier rules apply when not Pro and no avulso credits remain. */
-export function hasWatermark(p: PlanInfo | null | undefined) {
+/** Free-tier rules apply when Pro expired and no Avulso credits remain. */
+export function hasWatermark(p: PlanInfo | null | undefined, now = new Date()) {
   if (!p) return true;
-  return !isPro(p) && p.avulso_credits <= 0;
+  return !isPro(p, now) && p.avulso_credits <= 0;
 }
 
 export function canGenerate(p: PlanInfo | null | undefined, now = new Date()) {
   if (!p) return true;
-  if (isPro(p) || p.avulso_credits > 0) return true;
+  if (isPro(p, now) || p.avulso_credits > 0) return true;
   return usedThisMonth(p, now) < FREE_LIMIT;
 }

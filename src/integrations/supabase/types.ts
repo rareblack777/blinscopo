@@ -166,7 +166,10 @@ export type Database = {
           last_check_at: string | null
           metodo: string
           mp_payment_id: string | null
+          mp_preapproval_id: string | null
+          next_payment_date: string | null
           paid_at: string | null
+          pix_expires_at: string | null
           pix_qr_base64: string | null
           pix_qr_code: string | null
           produto: string
@@ -182,7 +185,10 @@ export type Database = {
           last_check_at?: string | null
           metodo: string
           mp_payment_id?: string | null
+          mp_preapproval_id?: string | null
+          next_payment_date?: string | null
           paid_at?: string | null
+          pix_expires_at?: string | null
           pix_qr_base64?: string | null
           pix_qr_code?: string | null
           produto: string
@@ -197,7 +203,10 @@ export type Database = {
           last_check_at?: string | null
           metodo?: string
           mp_payment_id?: string | null
+          mp_preapproval_id?: string | null
+          next_payment_date?: string | null
           paid_at?: string | null
+          pix_expires_at?: string | null
           pix_qr_base64?: string | null
           pix_qr_code?: string | null
           produto?: string
@@ -278,6 +287,15 @@ export type Database = {
       }
       refund_pagamento: {
         Args: { _id: string; _mp_id: string }
+        Returns: boolean
+      }
+      sync_preapproval: {
+        Args: {
+          _id: string
+          _next_payment_date: string
+          _preapproval_id: string
+          _status: string
+        }
         Returns: boolean
       }
     }

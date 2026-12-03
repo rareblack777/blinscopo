@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { PaymentReturnHandler } from "@/components/PaymentReturnHandler";
 
 import Auth from "./pages/Auth";
 import ResetSenha from "./pages/ResetSenha";
@@ -69,6 +70,7 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <AppRoutes />
+          <PaymentReturnHandler />
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

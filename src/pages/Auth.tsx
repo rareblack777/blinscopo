@@ -22,7 +22,8 @@ export default function Auth() {
   }
 
   if (user) {
-    return <Navigate to="/" replace />;
+    const pagamento = params.get('pagamento');
+    return <Navigate to={pagamento ? `/?pagamento=${encodeURIComponent(pagamento)}` : '/'} replace />;
   }
 
   return (
@@ -154,8 +155,8 @@ function SignupForm({
       toast.error('Preencha todos os campos');
       return;
     }
-    if (password.length < 6) {
-      toast.error('A senha deve ter no mínimo 6 caracteres');
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z\d]/.test(password)) {
+      toast.error('Use no mínimo 8 caracteres, com letras, números e símbolos.');
       return;
     }
 
@@ -166,6 +167,8 @@ function SignupForm({
     if (error) {
       if (error.message.includes('already registered')) {
         toast.error('Este email já está cadastrado');
+      } else if ((error as Error & { code?: string }).code === 'weak_password' || /weak.password|password.*weak|senha.*fraca/i.test(error.message)) {
+        toast.error('Escolha uma senha mais forte com letras, números e símbolos.');
       } else {
         toast.error('Erro ao criar conta. Tente novamente.');
       }
@@ -193,8 +196,10 @@ function SignupForm({
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Mínimo 6 caracteres"
+          placeholder="Ex.: Blinscopo@2026"
+          aria-describedby="signup-password-hint"
         />
+        <p id="signup-password-hint" className="text-xs text-muted-foreground">Mínimo de 8 caracteres, com letras, números e símbolos.</p>
       </div>
       <Button type="submit" className="w-full" disabled={isSubmitting}>
         {isSubmitting ? 'Criando conta...' : 'Criar conta'}

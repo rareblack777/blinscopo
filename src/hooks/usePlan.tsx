@@ -11,11 +11,12 @@ export function usePlan() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('plan_type, contracts_generated_count, avulso_credits, contracts_period_start')
+        .select('plan_type, contracts_generated_count, avulso_credits, contracts_period_start, pro_until')
         .eq('id', user!.id)
         .maybeSingle();
       if (error) throw error;
       return data as PlanInfo | null;
     },
+    refetchOnWindowFocus: true,
   });
 }

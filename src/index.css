@@ -151,3 +151,30 @@
     font-family: var(--font-mono);
   }
 }
+
+.payment-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.payment-confetti-piece {
+  position: absolute;
+  top: -0.75rem;
+  width: 0.4rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  opacity: 0;
+  animation: payment-confetti-fall 1.1s ease-out forwards;
+}
+
+@keyframes payment-confetti-fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+  15% { opacity: 0.65; }
+  100% { transform: translateY(13rem) rotate(160deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .payment-confetti-piece { animation: none; }
+}
