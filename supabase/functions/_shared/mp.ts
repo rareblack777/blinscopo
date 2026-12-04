@@ -100,13 +100,14 @@ export async function syncSubscription(preapprovalId: string) {
   const status = String(subscription.status ?? "pending");
   if (!["pending", "authorized", "paused", "cancelled"].includes(status)) return "ignored";
 
-  const { error } = await db.rpc("sync_preapproval", {
+  const { data: synced, error } = await db.rpc("sync_preapproval", {
     _id: order.id,
     _preapproval_id: String(subscription.id ?? preapprovalId),
     _status: status,
     _next_payment_date: subscription.next_payment_date ?? null,
   });
   if (error) throw error;
+  if (!synced) throw new Error("Pedido da assinatura não pôde ser sincronizado");
   return status === "authorized" ? "paid" : status;
 }
 

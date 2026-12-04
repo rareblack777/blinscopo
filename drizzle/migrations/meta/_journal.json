@@ -36,6 +36,13 @@
       "when": 1796258560903,
       "tag": "0004_secure_recurring_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796414824517,
+      "tag": "0005_allow_subscription_payment_statuses",
+      "breakpoints": true
     }
   ]
 }
