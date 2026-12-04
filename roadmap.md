@@ -17,7 +17,7 @@
 - [x] Adicionar canal de suporte no modal com o WhatsApp informado
 - [x] Organizar metadados sociais para troca simples do domínio
 - [x] Implantar funções e testar regras e fluxos sem criar cobranças reais
-- [ ] Publicar a versão final
+- [x] Solicitar publicação da versão final no endereço público
 
 ## Configuração externa necessária
 - [ ] No Mercado Pago, ativar o evento “Planos e assinaturas” nos Webhooks com o endereço da função `mercadopago-webhook` disponível no Backend (ação do usuário no painel do Mercado Pago)
