@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,9 +10,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 
 export default function Auth() {
+  const navigate = useNavigate();
   const { user, loading } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [params] = useSearchParams();
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !isSubmitting) navigate('/');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [navigate, isSubmitting]);
 
   if (loading) {
     return (
@@ -29,6 +39,11 @@ export default function Auth() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <Card className="w-full max-w-sm">
+        <div className="px-4 pt-4">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/')} disabled={isSubmitting}>
+            <ArrowLeft className="h-4 w-4 mr-2" />Voltar para o início
+          </Button>
+        </div>
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Blinscopo</CardTitle>
           <CardDescription>

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/Layout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -19,16 +20,22 @@ import jsPDF from 'jspdf';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePlan } from '@/hooks/usePlan';
 import { UpgradeDialog } from '@/components/UpgradeDialog';
-import { canGenerate, hasWatermark, usedThisMonth, isPro, FREE_LIMIT } from '@/lib/plan';
-import type { Cliente, ModuloEscopo, ModuloContratoItem } from '@/types/database';
+import { canGenerate, canUseAI, usedThisMonth, isPro, FREE_LIMIT } from '@/lib/plan';
+import type { Cliente, ModuloEscopo } from '@/types/database';
 
 interface Configuracoes {
   nome_prestador: string | null;
   empresa: string | null;
+  logo_data_url?: string | null;
 }
 
 export default function NovoContrato() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [manualCliente, setManualCliente] = useState('');
+  const [manualPrestador, setManualPrestador] = useState('');
+  const [generated, setGenerated] = useState<{ id: string; has_watermark: boolean; ai_enabled: boolean; texto_contrato: string | null } | null>(null);
+  const generating = useRef(false);
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [modulos, setModulos] = useState<ModuloEscopo[]>([]);
   const [configuracoes, setConfiguracoes] = useState<Configuracoes | null>(null);
@@ -36,9 +43,13 @@ export default function NovoContrato() {
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
-  const { data: plan } = usePlan();
+  const { data: plan, isLoading: planLoading } = usePlan();
+  const pro = isPro(plan);
+  const aiAllowed = generated?.ai_enabled ?? canUseAI(plan);
+  const usableClientes = useMemo(() => pro ? clientes : [{ id: 'manual', nome: manualCliente, email: null, telefone: null, observacoes: null, created_at: '', user_id: '' }], [pro, clientes, manualCliente]);
+  const prestador = useMemo(() => pro ? configuracoes : { nome_prestador: manualPrestador, empresa: null }, [pro, configuracoes, manualPrestador]);
   const queryClient = useQueryClient();
-  const LIMIT_MSG = 'Você já usou os 2 contratos grátis deste mês. Escolha uma opção para continuar gerando.';
+  const LIMIT_MSG = 'Você já usou os 3 contratos grátis deste mês. Escolha uma opção para continuar gerando.';
 
   // Form state
   const [selectedCliente, setSelectedCliente] = useState<string>('');
@@ -50,7 +61,7 @@ export default function NovoContrato() {
       const [clientesRes, modulosRes, configRes] = await Promise.all([
         supabase.from('clientes').select('*').order('nome'),
         supabase.from('modulos_escopo').select('*').order('titulo'),
-        supabase.from('configuracoes').select('nome_prestador, empresa').maybeSingle(),
+        supabase.from('configuracoes').select('nome_prestador, empresa, logo_data_url').maybeSingle(),
       ]);
 
       setClientes(clientesRes.data || []);
@@ -69,7 +80,7 @@ export default function NovoContrato() {
       return;
     }
 
-    const cliente = clientes.find((c) => c.id === selectedCliente);
+    const cliente = usableClientes.find((c) => c.id === selectedCliente);
     const modulosSelecionados = modulos.filter((m) => selectedModulos.has(m.id));
 
     if (!cliente) return;
@@ -79,18 +90,19 @@ export default function NovoContrato() {
 
     // Determinar nome do prestador
     let nomePrestador = '[Configure seu nome em Configurações]';
-    if (configuracoes?.empresa && configuracoes?.nome_prestador) {
-      nomePrestador = `${configuracoes.empresa} (${configuracoes.nome_prestador})`;
-    } else if (configuracoes?.empresa) {
-      nomePrestador = configuracoes.empresa;
-    } else if (configuracoes?.nome_prestador) {
-      nomePrestador = configuracoes.nome_prestador;
+    if (prestador?.empresa && prestador?.nome_prestador) {
+      nomePrestador = `${prestador.empresa} (${prestador.nome_prestador})`;
+    } else if (prestador?.empresa) {
+      nomePrestador = prestador.empresa;
+    } else if (prestador?.nome_prestador) {
+      nomePrestador = prestador.nome_prestador;
     }
 
     const escopoDetalhado = modulosSelecionados
       .map((m) => {
         let text = `\n━━━ MÓDULO: ${m.titulo} (R$ ${Number(m.valor_padrao).toFixed(2)}) ━━━\n`;
-        if (m.clausula_ia) {
+        if (m.descricao) text += `\n${m.descricao}`;
+        if (aiAllowed && m.clausula_ia) {
           text += `\n${m.clausula_ia}`;
         }
         return text;
@@ -130,7 +142,16 @@ do Contratante.
 `.trim();
 
     setPreviewText(contratoTexto);
-  }, [selectedCliente, selectedModulos, clientes, modulos, configuracoes]);
+  }, [selectedCliente, selectedModulos, usableClientes, modulos, prestador, aiAllowed]);
+
+  useEffect(() => { setGenerated(null); }, [selectedCliente, selectedModulos, manualCliente, manualPrestador]);
+
+  useEffect(() => {
+    const duplicate = location.state?.duplicate;
+    if (!duplicate || !pro || modulos.length === 0) return;
+    setSelectedCliente(duplicate.cliente_id);
+    setSelectedModulos(new Set((duplicate.modulos_json || []).map((m: { id: string }) => m.id)));
+  }, [location.state, pro, modulos]);
 
   function toggleModulo(id: string) {
     const newSet = new Set(selectedModulos);
@@ -143,16 +164,20 @@ do Contratante.
   }
 
   async function copyToClipboard() {
-    await navigator.clipboard.writeText(previewText);
+    const saved = await ensureGenerated();
+    if (!saved) return;
+    await navigator.clipboard.writeText(saved.texto_contrato ?? previewText);
     setCopied(true);
     toast.success('Contrato copiado!');
     setTimeout(() => setCopied(false), 2000);
   }
 
   // --- NOVA FUNÇÃO DE PDF PROFISSIONAL ---
-  function downloadPDF() {
+  async function downloadPDF() {
+    const saved = await ensureGenerated();
+    if (!saved) return;
     // 1. Prepara os dados
-    const cliente = clientes.find((c) => c.id === selectedCliente);
+    const cliente = usableClientes.find((c) => c.id === selectedCliente);
     const modulosSelecionados = modulos.filter((m) => selectedModulos.has(m.id));
     
     if (!cliente) {
@@ -199,6 +224,9 @@ do Contratante.
     doc.setFont('helvetica', 'normal');
     doc.text('Documento gerado via Blinscopo', margin, 28);
 
+    if (pro && configuracoes?.logo_data_url) {
+      doc.addImage(configuracoes.logo_data_url, configuracoes.logo_data_url.startsWith('data:image/png') ? 'PNG' : 'JPEG', pageWidth - 42, 6, 26, 26);
+    }
     y = 55; // Pula a faixa escura
 
     // --- PARTES ---
@@ -225,7 +253,7 @@ do Contratante.
     doc.text('CONTRATADO (PRESTADOR):', margin + 5, y);
     doc.setFont('helvetica', 'normal');
     // Pega o nome das configurações ou usa um placeholder
-    const prestadorNome = configuracoes?.empresa || configuracoes?.nome_prestador || 'PRESTADOR DE SERVIÇOS';
+    const prestadorNome = prestador?.empresa || prestador?.nome_prestador || 'PRESTADOR DE SERVIÇOS';
     doc.text(prestadorNome.toUpperCase(), margin + 60, y);
 
     y += 8;
@@ -267,7 +295,7 @@ do Contratante.
       }
 
       // Cláusula IA (Destaque)
-      if (modulo.clausula_ia) {
+      if (saved.ai_enabled && modulo.clausula_ia) {
         doc.setDrawColor(0, 0, 0);
         doc.setLineWidth(0.1);
         doc.line(margin, y, margin + 2, y + 10); // Linha vertical decorativa
@@ -317,7 +345,7 @@ do Contratante.
     doc.text('CONTRATANTE', margin, y);
     doc.text('CONTRATADO', pageWidth - margin - 70, y);
 
-    if (hasWatermark(plan)) {
+    if (saved.has_watermark) {
       const pages = doc.getNumberOfPages();
       for (let i = 1; i <= pages; i++) {
         doc.setPage(i);
@@ -334,73 +362,56 @@ do Contratante.
     toast.success('PDF Profissional gerado!');
   }
 
-  function handleShare() {
-    const shareUrl = 'https://blinscopo.lovable.app/'; 
-    
-    const shareData = {
-        title: 'Micro-Contrato Blinscopo',
-        text: 'Segue o Micro-Contrato Blinscopo para análise e aprovação:',
-        url: shareUrl, 
-    };
+  async function handleShare() {
+    const saved = await ensureGenerated();
+    if (!saved) return;
+    const text = saved.texto_contrato ?? previewText;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  }
 
-    if (navigator.share) {
-        navigator.share(shareData)
-            .then(() => toast.success('Conteúdo compartilhado com sucesso!'))
-            .catch((error) => console.error('Erro ao compartilhar:', error));
-    } else {
-        const encodedText = encodeURIComponent(shareData.text + "\n\n" + previewText);
-        const whatsappUrl = `https://wa.me/?text=${encodedText}`;
-        window.open(whatsappUrl, '_blank');
-        toast.info('Abrindo WhatsApp...');
+  async function ensureGenerated() {
+    if (generated) return generated;
+    if (generating.current) return null;
+    if (!selectedCliente || selectedModulos.size === 0 || (!pro && (!manualCliente.trim() || !manualPrestador.trim()))) {
+      toast.error('Preencha cliente, prestador e selecione pelo menos um módulo');
+      return null;
     }
-}
+    if (!canGenerate(plan)) { setUpgradeOpen(true); return null; }
+    generating.current = true;
+    setSaving(true);
+    try {
+      let clienteId = selectedCliente;
+      if (!pro) {
+        const { data: cliente, error } = await supabase.from('clientes').insert({ nome: manualCliente.trim() }).select('id').single();
+        if (error) throw error;
+        clienteId = cliente.id;
+      }
+      const selecionados = modulos.filter((m) => selectedModulos.has(m.id));
+      const total = selecionados.reduce((sum, m) => sum + Number(m.valor_padrao), 0);
+      const text = aiAllowed ? previewText : `${previewText}\n\nGerado gratuitamente via Blinscopo`;
+      const { data, error } = await supabase.from('contratos').insert({
+        cliente_id: clienteId,
+        titulo: `Contrato ${usableClientes.find((c) => c.id === selectedCliente)?.nome} - R$ ${total.toFixed(2)}`,
+        modulos_json: selecionados.map((m) => ({ id: m.id, titulo: m.titulo, valor: Number(m.valor_padrao), clausula: aiAllowed ? m.clausula_ia : null })),
+        valor_total: total, texto_contrato: text,
+      }).select('id, has_watermark, ai_enabled, texto_contrato').single();
+      if (error) throw error;
+      setGenerated(data);
+      void queryClient.invalidateQueries({ queryKey: ['plan'] });
+      return data;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String((error as { message?: string }).message ?? error);
+      if (msg.includes('LIMITE_PLANO_ATINGIDO')) setUpgradeOpen(true);
+      else toast.error('Não foi possível gerar o contrato. Tente novamente.');
+      return null;
+    } finally { generating.current = false; setSaving(false); }
+  }
 
   async function handleSave() {
-    if (!selectedCliente || selectedModulos.size === 0) {
-      toast.error('Selecione um cliente e pelo menos um módulo');
-      return;
+    if (await ensureGenerated()) {
+      toast.success('Contrato salvo com sucesso!');
+      navigate('/contratos');
     }
-
-    if (!canGenerate(plan)) {
-      setUpgradeOpen(true);
-      return;
-    }
-
-    setSaving(true);
-
-    const cliente = clientes.find((c) => c.id === selectedCliente);
-    const modulosSelecionados = modulos.filter((m) => selectedModulos.has(m.id));
-    const valorTotal = modulosSelecionados.reduce((sum, m) => sum + Number(m.valor_padrao), 0);
-
-    const modulosJson: ModuloContratoItem[] = modulosSelecionados.map((m) => ({
-      id: m.id,
-      titulo: m.titulo,
-      valor: Number(m.valor_padrao),
-      clausula: m.clausula_ia,
-    }));
-
-    const { error } = await supabase.from('contratos').insert([{
-      cliente_id: selectedCliente,
-      titulo: `Contrato ${cliente?.nome} - R$ ${valorTotal.toFixed(2)}`,
-      modulos_json: modulosJson as any,
-      valor_total: valorTotal,
-      texto_contrato: previewText,
-    }]);
-
-    setSaving(false);
-    queryClient.invalidateQueries({ queryKey: ['plan'] });
-
-    if (error) {
-      if (error.message?.includes('LIMITE_PLANO_ATINGIDO')) {
-        setUpgradeOpen(true);
-        return;
-      }
-      toast.error('Erro ao salvar contrato');
-      return;
-    }
-
-    toast.success('Contrato salvo com sucesso!');
-    navigate('/contratos');
   }
 
   const formatCurrency = (value: number) => {
@@ -414,7 +425,7 @@ do Contratante.
     .filter((m) => selectedModulos.has(m.id))
     .reduce((sum, m) => sum + Number(m.valor_padrao), 0);
 
-  if (loading) {
+  if (loading || planLoading) {
     return (
       <Layout>
         <div className="text-muted-foreground">Carregando...</div>
@@ -435,7 +446,14 @@ do Contratante.
           {/* Client Selection */}
           <Card className="p-4">
             <Label className="mb-2 block">Cliente</Label>
-            {clientes.length === 0 ? (
+            {!pro ? (
+              <div className="space-y-3">
+                <Input aria-label="Nome do cliente" placeholder="Nome do cliente" value={manualCliente} onChange={(e) => { setManualCliente(e.target.value); setSelectedCliente('manual'); }} />
+                <Label htmlFor="manual-prestador">Nome do prestador</Label>
+                <Input id="manual-prestador" placeholder="Seu nome ou empresa" value={manualPrestador} onChange={(e) => setManualPrestador(e.target.value)} />
+                <p className="text-xs text-muted-foreground">Preencha os dados deste contrato. Reutilização de cadastros disponível no Pro.</p>
+              </div>
+            ) : clientes.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Nenhum cliente cadastrado. Cadastre um cliente primeiro.
               </p>
@@ -536,23 +554,23 @@ do Contratante.
 
           {previewText && plan && (
             <p className="text-xs text-muted-foreground">
-              {isPro(plan) ? 'Plano Pro: contratos ilimitados.'
+              {isPro(plan) ? (plan.is_admin ? 'Administrador: VIP isento e ilimitado.' : plan.vip_courtesy ? 'VIP de cortesia: contratos ilimitados.' : 'Plano Pro: contratos ilimitados.')
                 : plan.avulso_credits > 0 ? `Passe Avulso: ${plan.avulso_credits} contrato(s) restante(s).`
-                : `Plano Grátis: ${Math.min(usedThisMonth(plan), FREE_LIMIT)} de ${FREE_LIMIT} contratos usados este mês. PDF com marca d'água.`}
+                : `Plano Grátis: ${Math.min(usedThisMonth(plan), FREE_LIMIT)} de ${FREE_LIMIT} contratos usados este mês. ${aiAllowed ? 'Próximo contrato completo, sem marca d’água.' : 'Próximo contrato básico, com marca d’água e sem IA.'}`}
               {!isPro(plan) && <button className="underline ml-1" onClick={() => setUpgradeOpen(true)}>Ver planos</button>}
             </p>
           )}
 
           {previewText && (
             <div className="flex flex-col sm:flex-row gap-2">
-              <Button className="flex-1" onClick={handleSave} disabled={saving}>
+              <Button className="flex-1" onClick={handleSave} disabled={saving || !plan}>
                 {saving ? 'Salvando...' : 'Salvar Contrato'}
               </Button>
-              <Button variant="secondary" onClick={downloadPDF}>
+              <Button variant="secondary" onClick={() => void downloadPDF()} disabled={saving || !plan}>
                 <Download className="h-4 w-4 mr-2" />
                 PDF
               </Button>
-              <Button variant="outline" onClick={handleShare}>
+              <Button variant="outline" onClick={() => void handleShare()} disabled={saving || !plan}>
                 <Share2 className="h-4 w-4 mr-2" />
                 Compartilhar
               </Button>

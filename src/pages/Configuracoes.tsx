@@ -23,6 +23,7 @@ interface Configuracao {
   endereco: string;
   telefone: string;
   email: string;
+  logo_data_url?: string | null;
 }
 
 const statusLabels: Record<string, string> = {
@@ -71,6 +72,7 @@ export default function Configuracoes() {
           endereco: data.endereco || '',
           telefone: data.telefone || '',
           email: data.email || '',
+          logo_data_url: data.logo_data_url,
         });
       }
       setLoading(false);
@@ -103,6 +105,7 @@ export default function Configuracoes() {
       endereco: config.endereco || null,
       telefone: config.telefone || null,
       email: config.email || null,
+      ...(pro ? { logo_data_url: config.logo_data_url || null } : {}),
     };
     const { error } = config.id
       ? await supabase.from('configuracoes').update(values).eq('id', config.id)
@@ -156,6 +159,19 @@ export default function Configuracoes() {
             <Label htmlFor="endereco">Endereço (opcional)</Label>
             <Input id="endereco" value={config.endereco} onChange={(e) => setConfig({ ...config, endereco: e.target.value })} placeholder="Rua, número, cidade - UF" />
           </div>
+
+          {pro && <div className="space-y-3 border-t pt-4">
+            <Label htmlFor="logo-upload">Logo da empresa (PNG ou JPG, até 500 KB)</Label>
+            <Input id="logo-upload" type="file" accept="image/png,image/jpeg" onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 500_000) { toast.error('Use PNG ou JPG de até 500 KB.'); return; }
+              const reader = new FileReader();
+              reader.onload = () => { if (typeof reader.result === 'string') setConfig((c) => ({ ...c, logo_data_url: reader.result as string })); };
+              reader.readAsDataURL(file);
+            }} />
+            {config.logo_data_url && <div className="flex items-center gap-3"><img src={config.logo_data_url} alt="Logo da empresa" className="h-16 w-24 object-contain" /><Button variant="ghost" size="sm" onClick={() => setConfig({ ...config, logo_data_url: null })}>Remover logo</Button></div>}
+          </div>}
 
           <div className="grid sm:grid-cols-2 gap-3 pt-2">
             {[

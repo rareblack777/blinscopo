@@ -1,5 +1,13 @@
 # Roadmap
 
+## Aprimoramentos dos planos
+- [ ] Isentar administradores de cotas e liberar recursos Pro
+- [ ] Conceder e remover VIP de cortesia no painel sem dar acesso administrativo
+- [ ] Revisar cards e alinhar Avulso a R$ 9,99 por 1 crédito
+- [ ] Gratuito: 1 contrato completo e 2 básicos por mês, com regras de IA e marca d'água
+- [ ] Adicionar Voltar e Escape na entrada/cadastro
+- [ ] Verificar concessão de VIP, cotas e navegação
+
 ## Concluído
 - [x] Criar tabela `profiles` + trigger de cadastro automático
 - [x] Painel Admin exclusivo, com métricas, contas e transferência de propriedade

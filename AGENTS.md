@@ -1,1 +1,3 @@
 - Admin actions (overview, suspend, delete, ownership transfer) go through the single admin-panel edge function, which checks has_role admin server-side; transfer requires the admin's password re-verified on the server.
+- Courtesy VIP is a separate server-managed entitlement, never an admin role or a fabricated paid subscription, so revoking it preserves paid access and credits.
+- Use the shared plan catalog for both pricing views; persist each contract's entitlement at creation and reuse it for exports so re-downloads never consume a second quota.

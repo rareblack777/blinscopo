@@ -14,13 +14,13 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { Ban, CheckCircle2, KeyRound, Search, ShieldAlert, Trash2 } from 'lucide-react';
+import { Ban, CheckCircle2, KeyRound, Search, ShieldAlert, Trash2, Crown } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 
 interface Conta {
   id: string; email: string | null; created_at: string; last_sign_in_at: string | null;
-  suspenso: boolean; admin: boolean; contratos: number; clientes: number; modulos: number; valor: number;
+  suspenso: boolean; admin: boolean; vip_courtesy: boolean; plan_type: string; pro_until: string | null; avulso_credits: number; contratos: number; clientes: number; modulos: number; valor: number;
 }
 interface Overview {
   metricas: Record<'usuarios' | 'ativos30d' | 'novos30d' | 'suspensos' | 'contratos' | 'clientes' | 'modulos' | 'volume', number>;
@@ -123,11 +123,11 @@ function Contas({ contas }: { contas: Conta[] }) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [busca, setBusca] = useState('');
-  const [confirmar, setConfirmar] = useState<{ conta: Conta; action: 'suspend' | 'reactivate' | 'delete' } | null>(null);
+  const [confirmar, setConfirmar] = useState<{ conta: Conta; action: 'suspend' | 'reactivate' | 'delete' | 'grant_vip' | 'revoke_vip' } | null>(null);
   const m = useMutation({
     mutationFn: (v: { userId: string; action: string }) => call(v),
     onSuccess: (_d, v) => {
-      toast.success(v.action === 'delete' ? 'Conta excluída' : v.action === 'suspend' ? 'Conta suspensa' : 'Conta reativada');
+      toast.success(v.action === 'grant_vip' ? 'VIP de cortesia concedido' : v.action === 'revoke_vip' ? 'Cortesia removida; plano pago e créditos preservados' : v.action === 'delete' ? 'Conta excluída' : v.action === 'suspend' ? 'Conta suspensa' : 'Conta reativada');
       qc.invalidateQueries({ queryKey: ['admin-overview'] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -135,6 +135,8 @@ function Contas({ contas }: { contas: Conta[] }) {
   });
   const lista = contas.filter((c) => (c.email || '').toLowerCase().includes(busca.toLowerCase()));
   const textos = {
+    grant_vip: ['Conceder VIP de cortesia?', 'Libera os benefícios Pro sem prazo e sem cobrança. Não concede acesso administrativo nem cancela assinaturas existentes.'],
+    revoke_vip: ['Remover VIP de cortesia?', 'Remove somente a cortesia. Períodos pagos, créditos e dados são preservados.'],
     suspend: ['Suspender conta?', 'A pessoa não conseguirá mais entrar no app. Os dados dela ficam guardados e você pode reativar depois.'],
     reactivate: ['Reativar conta?', 'A pessoa volta a conseguir entrar normalmente.'],
     delete: ['Excluir conta definitivamente?', 'Apaga o acesso e todos os clientes, módulos, contratos e dados dessa pessoa. Não dá para desfazer.'],
@@ -156,7 +158,8 @@ function Contas({ contas }: { contas: Conta[] }) {
                 <div className="font-medium flex items-center gap-2 flex-wrap">
                   <span className="truncate">{c.email}</span>
                   {eu && <span className="text-xs text-muted-foreground">(você)</span>}
-                  {c.admin && <Badge>Dono</Badge>}
+                  {c.admin && <Badge>Dono · VIP isento</Badge>}
+                  {!c.admin && <Badge variant="outline">{c.vip_courtesy ? 'VIP de cortesia' : c.plan_type === 'pro' && c.pro_until && new Date(c.pro_until).getTime() > Date.now() ? 'Pro Mensal' : c.avulso_credits > 0 ? 'Avulso' : 'Gratuito'}</Badge>}
                   {c.suspenso ? <Badge variant="destructive">Suspensa</Badge> : <Badge variant="secondary">Ativa</Badge>}
                 </div>
                 <div className="text-xs text-muted-foreground mt-1">
@@ -164,7 +167,10 @@ function Contas({ contas }: { contas: Conta[] }) {
                 </div>
               </div>
               {!eu && (
-                <div className="flex gap-1 shrink-0">
+                <div className="flex flex-wrap gap-1 shrink-0">
+                  {!c.admin && <Button variant="outline" size="sm" disabled={m.isPending} onClick={() => setConfirmar({ conta: c, action: c.vip_courtesy ? 'revoke_vip' : 'grant_vip' })}>
+                    <Crown className="h-4 w-4 mr-1" />{c.vip_courtesy ? 'Remover VIP' : 'Conceder VIP'}
+                  </Button>}
                   {c.suspenso ? (
                     <Button variant="outline" size="sm" onClick={() => setConfirmar({ conta: c, action: 'reactivate' })}>
                       <CheckCircle2 className="h-4 w-4 mr-1" />Reativar

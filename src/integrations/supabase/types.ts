@@ -53,6 +53,7 @@ export type Database = {
           empresa: string | null
           endereco: string | null
           id: string
+          logo_data_url: string | null
           nome_prestador: string | null
           telefone: string | null
           updated_at: string
@@ -66,6 +67,7 @@ export type Database = {
           empresa?: string | null
           endereco?: string | null
           id?: string
+          logo_data_url?: string | null
           nome_prestador?: string | null
           telefone?: string | null
           updated_at?: string
@@ -78,6 +80,7 @@ export type Database = {
           empresa?: string | null
           endereco?: string | null
           id?: string
+          logo_data_url?: string | null
           nome_prestador?: string | null
           telefone?: string | null
           updated_at?: string
@@ -87,8 +90,10 @@ export type Database = {
       }
       contratos: {
         Row: {
+          ai_enabled: boolean
           cliente_id: string
           created_at: string
+          has_watermark: boolean
           id: string
           modulos_json: NonNullable<Json>
           texto_contrato: string | null
@@ -98,8 +103,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ai_enabled?: boolean
           cliente_id: string
           created_at?: string
+          has_watermark?: boolean
           id?: string
           modulos_json?: NonNullable<Json>
           texto_contrato?: string | null
@@ -108,8 +115,10 @@ export type Database = {
           valor_total?: number
         }
         Update: {
+          ai_enabled?: boolean
           cliente_id?: string
           created_at?: string
+          has_watermark?: boolean
           id?: string
           modulos_json?: NonNullable<Json>
           texto_contrato?: string | null
@@ -162,6 +171,7 @@ export type Database = {
         Row: {
           checkout_url: string | null
           created_at: string
+          credits_granted: number
           id: string
           last_check_at: string | null
           metodo: string
@@ -181,6 +191,7 @@ export type Database = {
         Insert: {
           checkout_url?: string | null
           created_at?: string
+          credits_granted?: number
           id?: string
           last_check_at?: string | null
           metodo: string
@@ -199,6 +210,7 @@ export type Database = {
         Update: {
           checkout_url?: string | null
           created_at?: string
+          credits_granted?: number
           id?: string
           last_check_at?: string | null
           metodo?: string
@@ -268,6 +280,33 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      vip_courtesies: {
+        Row: {
+          granted_at: string
+          granted_by: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          granted_by: string
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          granted_by?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vip_courtesies_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

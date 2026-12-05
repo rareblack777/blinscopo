@@ -1,3 +1,6 @@
+import { useNavigate } from 'react-router-dom';
+import { usePlan } from '@/hooks/usePlan';
+import { isPro } from '@/lib/plan';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/Layout';
@@ -17,6 +20,8 @@ import type { Contrato, Cliente } from '@/types/database';
 type ContratoComCliente = Contrato & { clientes: Cliente };
 
 export default function Contratos() {
+  const navigate = useNavigate();
+  const { data: plan } = usePlan();
   const [contratos, setContratos] = useState<ContratoComCliente[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -128,6 +133,7 @@ export default function Contratos() {
                   <span className="font-semibold text-success">
                     {formatCurrency(Number(contrato.valor_total))}
                   </span>
+                  {isPro(plan) && <Button variant="ghost" size="icon" aria-label="Duplicar contrato" title="Duplicar contrato" onClick={() => navigate('/novo-contrato', { state: { duplicate: contrato } })}><Copy className="h-4 w-4" /></Button>}
                   <Button
                     variant="ghost"
                     size="icon"

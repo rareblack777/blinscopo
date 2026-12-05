@@ -1,9 +1,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/mercadopago";
-export const PRECOS = { avulso: 14.9, pro: 39.9 } as const;
+export const PRECOS = { avulso: 9.99, pro: 39.9 } as const;
 export const NOMES = {
-  avulso: "Blinscopo Passe Avulso (3 contratos)",
+  avulso: "Blinscopo Passe Avulso (1 contrato)",
   pro: "Blinscopo Pro Mensal",
 } as const;
 

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ShieldCheck, Clock, Hammer, Palette, Wrench, Check, MessageCircleWarning, Ban, X } from 'lucide-react';
+import { ShieldCheck, Clock, Hammer, Palette, Wrench, MessageCircleWarning, Ban } from 'lucide-react';
 
 const nichos = [
   { icon: Hammer, titulo: 'Reformas e Manutenção', clausulas: [
@@ -21,44 +21,7 @@ const nichos = [
   ] },
 ];
 
-type PlanFeature = { texto: string; incluido: boolean };
-const planos: Array<{
-  nome: string;
-  preco: string;
-  sufixo: string;
-  destaque: boolean;
-  cta: string;
-  itens: PlanFeature[];
-  nota?: string;
-}> = [
-  {
-    nome: 'Gratuito', preco: 'R$ 0', sufixo: '', destaque: false, cta: 'Começar grátis',
-    itens: [
-      { texto: 'Até 2 contratos por mês', incluido: true },
-      { texto: 'Marca d’água discreta no rodapé do PDF', incluido: false },
-      { texto: 'Sem salvar dados da empresa e clientes', incluido: false },
-      { texto: 'Sem logo própria', incluido: false },
-    ],
-  },
-  {
-    nome: 'Passe Avulso', preco: 'R$ 14,90', sufixo: 'pagamento único', destaque: false, cta: 'Quero o Avulso',
-    itens: [
-      { texto: '3 contratos sem marca d’água', incluido: true },
-      { texto: 'Não salva dados da empresa e clientes', incluido: false },
-      { texto: 'Sem logo própria', incluido: false },
-    ],
-    nota: 'Compra pontual, sem mensalidade e sem renovação automática.',
-  },
-  {
-    nome: 'Pro Mensal', preco: 'R$ 39,90', sufixo: '/mês', destaque: true, cta: 'Assinar o Pro',
-    itens: [
-      { texto: 'Contratos ilimitados e sem marca d’água', incluido: true },
-      { texto: 'Sua própria logo nos PDFs', incluido: true },
-      { texto: 'Empresa e clientes salvos para reutilizar com 1 clique', incluido: true },
-    ],
-    nota: 'Assinatura mensal no cartão: cancele quando quiser, sem fidelidade ou taxa. No Pix, 30 dias sem renovação.',
-  },
-];
+import { PLAN_CATALOG as planos } from '@/lib/plan-catalog';
 
 const CTA = '/auth?tab=signup';
 
@@ -133,7 +96,7 @@ export default function Index() {
             <div key={plano.nome} className={`rounded-lg p-6 flex flex-col bg-card ${plano.destaque ? 'border-2 border-primary shadow-md' : 'border'}`}>
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium">{plano.nome}</span>
-                {plano.destaque && <Badge>Mais completo</Badge>}
+                {plano.destaque && <Badge>Mais popular</Badge>}
               </div>
               <div className="mt-4">
                 <span className="text-3xl font-semibold">{plano.preco}</span>{' '}
@@ -142,10 +105,8 @@ export default function Index() {
               <ul className="mt-6 space-y-3 flex-1">
                 {plano.itens.map((item) => (
                   <li key={item.texto} className="text-sm flex gap-2">
-                    {item.incluido
-                      ? <Check className="h-4 w-4 mt-0.5 text-success shrink-0" />
-                      : <X className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />}
-                    <span className={item.incluido ? '' : 'text-muted-foreground'}>{item.texto}</span>
+                    <item.icon className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+                    <span>{item.texto}</span>
                   </li>
                 ))}
               </ul>

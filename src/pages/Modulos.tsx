@@ -1,3 +1,5 @@
+import { usePlan } from '@/hooks/usePlan';
+import { canUseAI } from '@/lib/plan';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/Layout';
@@ -18,6 +20,7 @@ import { Plus, Pencil, Trash2, Sparkles, Loader2 } from 'lucide-react';
 import type { ModuloEscopo } from '@/types/database';
 
 export default function Modulos() {
+  const { data: plan } = usePlan();
   const [modulos, setModulos] = useState<ModuloEscopo[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -67,6 +70,7 @@ export default function Modulos() {
   }
 
   async function generateClause() {
+    if (!canUseAI(plan)) { toast.error('IA disponível no contrato completo, Avulso ou Pro.'); return; }
     if (!titulo.trim() || !valorPadrao) {
       toast.error('Preencha título e valor antes de gerar');
       return;
@@ -239,7 +243,7 @@ export default function Modulos() {
                     variant="secondary"
                     size="sm"
                     onClick={generateClause}
-                    disabled={generatingClause}
+                    disabled={generatingClause || !canUseAI(plan)}
                   >
                     {generatingClause ? (
                       <>

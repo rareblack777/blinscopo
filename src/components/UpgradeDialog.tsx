@@ -14,13 +14,13 @@ import {
   QrCode,
   RefreshCw,
   ShieldCheck,
-  X,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { PLAN_CATALOG } from '@/lib/plan-catalog';
 
 type Produto = 'avulso' | 'pro';
 type Metodo = 'pix' | 'cartao';
@@ -48,44 +48,7 @@ interface Props {
 
 const SUPPORT_URL = 'https://wa.me/5582999936156?text=Ol%C3%A1%21%20Tenho%20uma%20d%C3%BAvida%20sobre%20os%20planos%20do%20Blinscopo.';
 
-const opcoes: Array<{
-  produto: Produto;
-  nome: string;
-  preco: string;
-  sufixo: string;
-  cta: string;
-  destaque?: boolean;
-  nota: string;
-  itens: Array<{ texto: string; incluido: boolean }>;
-}> = [
-  {
-    produto: 'avulso',
-    nome: 'Passe Avulso',
-    preco: 'R$ 14,90',
-    sufixo: 'pagamento único',
-    cta: 'Quero o Avulso',
-    nota: 'Compra pontual, sem mensalidade e sem renovação automática.',
-    itens: [
-      { texto: '3 contratos sem marca d’água', incluido: true },
-      { texto: 'Não salva dados da empresa e clientes', incluido: false },
-      { texto: 'Sem logo própria', incluido: false },
-    ],
-  },
-  {
-    produto: 'pro',
-    nome: 'Pro Mensal',
-    preco: 'R$ 39,90',
-    sufixo: '/mês',
-    cta: 'Assinar o Pro',
-    destaque: true,
-    nota: 'No cartão, assinatura mensal sem fidelidade ou taxa de cancelamento. No Pix, 30 dias sem renovação.',
-    itens: [
-      { texto: 'Contratos ilimitados e sem marca d’água', incluido: true },
-      { texto: 'Sua logo nos PDFs', incluido: true },
-      { texto: 'Empresa e clientes salvos para reutilizar com 1 clique', incluido: true },
-    ],
-  },
-];
+const opcoes = PLAN_CATALOG.filter((option) => option.produto !== 'free');
 
 async function invokePagamentos(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke('pagamentos', { body });
@@ -252,7 +215,7 @@ export function UpgradeDialog({ open, onOpenChange, reason, initialOrderId }: Pr
     }
   }
 
-  const selectedOption = opcoes.find((option) => option.produto === produto)!;
+  const selectedOption = opcoes.find((option) => option.produto === produto) ?? opcoes[0];
   const expired = etapa === 'pix' && secondsLeft <= 0;
 
   return (
@@ -269,7 +232,7 @@ export function UpgradeDialog({ open, onOpenChange, reason, initialOrderId }: Pr
                 <div key={option.nome} className={`rounded-lg p-4 flex flex-col ${option.destaque ? 'border-2 border-primary' : 'border'}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium">{option.nome}</span>
-                    {option.destaque && <Badge>Mais completo</Badge>}
+                    {option.destaque && <Badge>Mais popular</Badge>}
                   </div>
                   <div className="mt-2">
                     <span className="text-2xl font-semibold">{option.preco}</span>{' '}
@@ -278,10 +241,8 @@ export function UpgradeDialog({ open, onOpenChange, reason, initialOrderId }: Pr
                   <ul className="mt-3 space-y-2 flex-1">
                     {option.itens.map((item) => (
                       <li key={item.texto} className="text-sm flex gap-2">
-                        {item.incluido
-                          ? <Check className="h-4 w-4 mt-0.5 text-success shrink-0" />
-                          : <X className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />}
-                        <span className={item.incluido ? '' : 'text-muted-foreground'}>{item.texto}</span>
+                        <item.icon className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+                        <span>{item.texto}</span>
                       </li>
                     ))}
                   </ul>
@@ -426,7 +387,7 @@ export function UpgradeDialog({ open, onOpenChange, reason, initialOrderId }: Pr
             <CheckCircle2 className="h-16 w-16 text-success mx-auto" />
             <DialogTitle className="mt-5">Pagamento confirmado!</DialogTitle>
             <DialogDescription className="mt-2 max-w-sm mx-auto">
-              Seus benefícios já estão ativos. {produto === 'avulso' ? 'Você recebeu 3 contratos sem marca d’água.' : 'Seu Plano Pro está liberado.'}
+              Seus benefícios já estão ativos. {produto === 'avulso' ? 'Você recebeu 1 crédito para contrato sem marca d’água.' : 'Seu Plano Pro está liberado.'}
             </DialogDescription>
             <Button className="mt-6" onClick={() => onOpenChange(false)}>
               <BadgeCheck className="h-4 w-4" /> Continuar usando o Blinscopo

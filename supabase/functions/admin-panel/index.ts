@@ -11,6 +11,8 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("suspend"), userId: uuid }),
   z.object({ action: z.literal("reactivate"), userId: uuid }),
   z.object({ action: z.literal("delete"), userId: uuid }),
+  z.object({ action: z.literal("grant_vip"), userId: uuid }),
+  z.object({ action: z.literal("revoke_vip"), userId: uuid }),
   z.object({
     action: z.literal("transfer"),
     userId: uuid,
@@ -43,11 +45,13 @@ Deno.serve(async (req) => {
         users.push(...data.users);
         if (data.users.length < 1000) break;
       }
-      const [{ data: contratos }, { data: clientes }, { data: modulos }, { data: roles }] = await Promise.all([
+      const [{ data: contratos }, { data: clientes }, { data: modulos }, { data: roles }, { data: profiles }, { data: courtesies }] = await Promise.all([
         admin.from("contratos").select("user_id, valor_total, created_at, titulo"),
         admin.from("clientes").select("user_id"),
         admin.from("modulos_escopo").select("user_id"),
         admin.from("user_roles").select("user_id, role").eq("role", "admin"),
+        admin.from("profiles").select("id, plan_type, pro_until, avulso_credits"),
+        admin.from("vip_courtesies").select("user_id"),
       ]);
       const count = (rows: any[] | null, id: string) => (rows || []).filter((r) => r.user_id === id).length;
       const adminIds = new Set((roles || []).map((r) => r.user_id));
@@ -59,6 +63,10 @@ Deno.serve(async (req) => {
         last_sign_in_at: u.last_sign_in_at,
         suspenso: !!u.banned_until && new Date(u.banned_until).getTime() > now,
         admin: adminIds.has(u.id),
+        vip_courtesy: (courtesies || []).some((c) => c.user_id === u.id),
+        plan_type: profiles?.find((p) => p.id === u.id)?.plan_type ?? "free",
+        pro_until: profiles?.find((p) => p.id === u.id)?.pro_until ?? null,
+        avulso_credits: profiles?.find((p) => p.id === u.id)?.avulso_credits ?? 0,
         contratos: count(contratos, u.id),
         clientes: count(clientes, u.id),
         modulos: count(modulos, u.id),
@@ -85,6 +93,24 @@ Deno.serve(async (req) => {
     }
 
     if (body.userId === user.id) return json({ error: "Ação não permitida na sua própria conta" }, 400);
+
+    if (body.action === "grant_vip" || body.action === "revoke_vip") {
+      const { data: target, error: targetError } = await admin.auth.admin.getUserById(body.userId);
+      if (targetError || !target?.user) return json({ error: "Usuário não encontrado" }, 404);
+      const { data: targetAdmin, error: roleError } = await admin.rpc("has_role", { _user_id: body.userId, _role: "admin" });
+      if (roleError) throw roleError;
+      if (targetAdmin) return json({ error: "Administradores já possuem isenção total" }, 400);
+      if (body.action === "grant_vip") {
+        const { error: profileError } = await admin.from("profiles").upsert({ id: body.userId }, { onConflict: "id", ignoreDuplicates: true });
+        if (profileError) throw profileError;
+        const { error } = await admin.from("vip_courtesies").upsert({ user_id: body.userId, granted_by: user.id });
+        if (error) throw error;
+      } else {
+        const { error } = await admin.from("vip_courtesies").delete().eq("user_id", body.userId);
+        if (error) throw error;
+      }
+      return json({ ok: true });
+    }
 
     if (body.action === "suspend" || body.action === "reactivate") {
       const { error } = await admin.auth.admin.updateUserById(body.userId, {
